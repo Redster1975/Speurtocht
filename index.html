@@ -1,288 +1,383 @@
 <!DOCTYPE html>
 <html lang="nl">
+
 <head>
+
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Sinterklaas Piraten Speurtocht</title>
 
-<style>
-body{
-    margin:0;
-    font-family:Arial,sans-serif;
-    background:#d5b47a;
-}
+<meta name="viewport"
+content="width=device-width, initial-scale=1.0">
 
-#map{
-    position:relative;
-    width:100%;
-    height:100vh;
+<title>
+De Verdwenen Zak van Sinterklaas
+</title>
 
-    background-image:url('https://images.unsplash.com/photo-1524661135-423995f22d0b?q=80&w=1600');
-    background-size:cover;
-    background-position:center;
-}
+<meta
+name="theme-color"
+content="#c00000">
 
-.cross{
-    position:absolute;
-    width:50px;
-    height:50px;
-    border-radius:50%;
-    background:red;
-    color:white;
-    display:flex;
-    justify-content:center;
-    align-items:center;
-    font-size:24px;
-    cursor:pointer;
-    box-shadow:0 0 15px rgba(0,0,0,0.5);
-}
+<link
+rel="manifest"
+href="manifest.json">
 
-.locked{
-    opacity:.3;
-    pointer-events:none;
-}
+<link
+rel="stylesheet"
+href="style.css">
 
-.unlocked{
-    animation:pulse 2s infinite;
-}
-
-@keyframes pulse{
-    0% {transform:scale(1);}
-    50% {transform:scale(1.15);}
-    100% {transform:scale(1);}
-}
-
-#popup{
-    display:none;
-    position:fixed;
-    inset:0;
-    background:rgba(0,0,0,.7);
-    justify-content:center;
-    align-items:center;
-}
-
-.card{
-    width:90%;
-    max-width:500px;
-    background:white;
-    padding:20px;
-    border-radius:15px;
-    text-align:center;
-}
-
-input{
-    padding:10px;
-    width:80%;
-    margin:10px;
-}
-
-button{
-    padding:10px 20px;
-    background:#c00;
-    color:white;
-    border:none;
-    border-radius:8px;
-    cursor:pointer;
-}
-
-#resultImage{
-    width:100%;
-    border-radius:10px;
-    margin-top:15px;
-    display:none;
-}
-
-#message{
-    font-size:20px;
-    font-weight:bold;
-    margin-top:10px;
-}
-</style>
 </head>
 
 <body>
 
-<div id="map">
+<!-- Achtergrond -->
 
-<div class="cross unlocked" id="loc1" style="top:20%; left:20%;">❌</div>
-<div class="cross locked" id="loc2" style="top:35%; left:60%;">❌</div>
-<div class="cross locked" id="loc3" style="top:65%; left:25%;">❌</div>
-<div class="cross locked" id="loc4" style="top:45%; left:80%;">❌</div>
-<div class="cross locked" id="loc5" style="top:75%; left:70%;">❌</div>
+<div id="ocean"></div>
+
+<div id="lighthouseBeam"></div>
+
+<div id="volcanoSmoke"></div>
+
+<img
+id="pirateShip"
+src="assets/ship.png"
+alt="Piratenschip">
+
+<img
+id="shark"
+src="assets/shark.png"
+alt="Haai">
+
+<canvas id="starsCanvas"></canvas>
+
+<canvas id="confettiCanvas"></canvas>
+
+<!-- INTRO SCHERM -->
+
+<section
+id="introScreen"
+class="screen">
+
+<div class="introCard">
+
+<h1>
+🎁 De Verdwenen Zak van Sinterklaas
+</h1>
+
+<p>
+
+O nee!
+
+De grote zak van Sinterklaas is verdwenen.
+
+Piet heeft overal gezocht maar kan hem nergens vinden.
+
+Volg de schatkaart, los de geheime codes op en help om alle pakjes terug te vinden.
+
+</p>
+
+<button
+id="startBtn"
+class="goldButton">
+
+Start Avontuur
+
+</button>
 
 </div>
 
-<div id="popup">
-  <div class="card">
+</section>
 
-    <h2 id="title">Locatie</h2>
+<!-- KAART -->
 
-    <p>Voer de geheime code in</p>
+<section
+id="mapScreen"
+class="screen hidden">
 
-    <input id="answer" type="text">
+<div class="topBar">
 
-    <br>
-    <button onclick="checkCode()">Controleer</button>
+<button id="resetBtn">
 
-    <div id="message"></div>
+↺ Opnieuw Beginnen
 
-    <img id="resultImage">
+</button>
 
-    <br><br>
-    <button onclick="closePopup()">Sluiten</button>
-
-  </div>
 </div>
 
-<script>
+<div class="mapWrapper">
 
-let currentLocation = 0;
+<img
+src="assets/schatkaart.png"
+id="treasureMap"
+alt="Schatkaart">
 
-const locations = [
-{
-code:"PEPERNOOT",
-nextPhoto:"https://picsum.photos/500/300?random=1",
-next:"loc2"
-},
-{
-code:"PAARD",
-nextPhoto:"https://picsum.photos/500/300?random=2",
-next:"loc3"
-},
-{
-code:"STOOMBOOT",
-nextPhoto:"https://picsum.photos/500/300?random=3",
-next:"loc4"
-},
-{
-code:"MIJTER",
-nextPhoto:"https://picsum.photos/500/300?random=4",
-next:"loc5"
-},
-{
-code:"PAKJESAVOND",
-nextPhoto:"",
-next:null
-}
-];
+<svg id="routeLayer">
 
-let attempts = 3;
+<path id="routePath"></path>
 
-document.querySelectorAll(".cross").forEach((cross,index)=>{
-    cross.addEventListener("click",()=>{
-        openLocation(index);
-    });
-});
+</svg>
 
-function openLocation(index){
-    currentLocation=index;
-    attempts=3;
+<div id="cross1" class="cross active">
+1
+<span>Tik hier!</span>
+</div>
 
-    document.getElementById("popup").style.display="flex";
-    document.getElementById("title").innerText =
-    "Locatie " + (index+1);
+<div id="cross2" class="cross locked">
+2
+</div>
 
-    document.getElementById("message").innerHTML="";
-    document.getElementById("resultImage").style.display="none";
-    document.getElementById("answer").value="";
-}
+<div id="cross3" class="cross locked">
+3
+</div>
 
-function closePopup(){
- document.getElementById("popup").style.display="none";
-}
+<div id="cross4" class="cross locked">
+4
+</div>
 
-function horseSound(){
- const audio = new SpeechSynthesisUtterance(
- "Hiiiiii Hiiiiii"
- );
- speechSynthesis.speak(audio);
-}
+<div id="cross5" class="cross locked">
+5
+</div>
 
-function fartSound(){
- const audio = new SpeechSynthesisUtterance(
- "Prrrrrrrt"
- );
- speechSynthesis.speak(audio);
-}
+</div>
 
-function checkCode(){
+</section>
 
- let value =
- document.getElementById("answer")
- .value
- .toUpperCase()
- .trim();
+<!-- LOCATIE MODAL -->
 
- let location = locations[currentLocation];
+<section
+id="locationModal"
+class="modal hidden">
 
- if(value === location.code){
+<div class="modalCard">
 
-      horseSound();
+<h2 id="locationTitle">
+Locatie
+</h2>
 
-      const msg =
-      document.getElementById("message");
+<img
+id="locationImage"
+class="locationImage"
+src=""
+alt="Locatie">
 
-      const img =
-      document.getElementById("resultImage");
+<p id="locationStory">
+Verhaal
+</p>
 
-      if(currentLocation < 4){
+<input
+id="codeInput"
+type="text"
+placeholder="Typ de geheime code">
 
-          msg.innerHTML =
-          "🐎 GOED!<br><br>Zoek nu deze locatie:";
+<button
+id="submitCode"
+class="goldButton">
 
-          img.src = location.nextPhoto;
-          img.style.display="block";
+Controleer Code
 
-          document
-          .getElementById(location.next)
-          .classList.remove("locked");
+</button>
 
-          document
-          .getElementById(location.next)
-          .classList.add("unlocked");
+<div id="remainingAttempts">
 
-      } else {
+Nog 3 pogingen
 
-          msg.innerHTML =
-          `
-          <h2>🎉 GEFELICITEERD 🎉</h2>
-          <h3>Je hebt de zak van Sinterklaas gevonden!</h3>
-          🎁🎁🎁
-          `;
+</div>
 
-      }
+</div>
 
- } else {
+</section>
 
-      attempts--;
+<!-- FOUT MODAL -->
 
-      fartSound();
+<section
+id="errorModal"
+class="modal hidden">
 
-      if(attempts > 0){
+<div class="modalCard">
 
-          document.getElementById("message")
-          .innerHTML=
-          `
-          😢 Huilende Piet<br><br>
-          Foute code!<br>
-          Nog ${attempts} pogingen.
-          `;
+<img
+src="assets/huilende-piet.jpg"
+class="sadPiet"
+alt="Huilende Piet">
 
-      }
-      else{
+<h2>
 
-          document.getElementById("message")
-          .innerHTML=
-          `
-          😭 Piet weet het ook niet meer!<br><br>
-          Tip: kijk nog eens goed rond.
-          `;
-      }
+Oei...
 
- }
+</h2>
 
-}
-</script>
+<p id="errorText"></p>
+
+<p id="hintText"></p>
+
+<button
+id="closeError"
+class="goldButton">
+
+Verder zoeken
+
+</button>
+
+</div>
+
+</section>
+
+<!-- SUCCES MODAL -->
+
+<section
+id="successModal"
+class="modal hidden">
+
+<div class="modalCard">
+
+<h2>
+
+⭐ Goed Gedaan! ⭐
+
+</h2>
+
+<div id="horseAnimation">
+
+🐴
+
+</div>
+
+<p>
+
+Amerigo heeft weer een aanwijzing achtergelaten!
+
+</p>
+
+<button
+id="continueBtn"
+class="goldButton">
+
+Verder
+
+</button>
+
+</div>
+
+</section>
+
+<!-- FINALE -->
+
+<section
+id="finalScreen"
+class="screen hidden">
+
+<div class="finalCard">
+
+<h1>
+
+🎉 GEFELICITEERD 🎉
+
+</h1>
+
+<p>
+
+Jullie hebben de verdwenen zak teruggevonden!
+
+</p>
+
+<button
+id="openTreasure"
+class="goldButton">
+
+Open de Schat
+
+</button>
+
+<div
+id="treasureContent"
+class="hidden">
+
+<img
+src="assets/locatie5.jpg"
+class="treasureImage"
+alt="Schat">
+
+<div class="letter">
+
+<h2>
+
+Brief van Sinterklaas
+
+</h2>
+
+<p>
+
+Beste speurneuzen,
+
+</p>
+
+<p>
+
+Wat hebben jullie fantastisch geholpen!
+
+Dankzij jullie slimme speurwerk is de verdwenen zak teruggevonden.
+
+</p>
+
+<p>
+
+Piet en ik zijn ontzettend trots op jullie.
+
+</p>
+
+<p>
+
+Geniet van alle cadeautjes, pepernoten en lekkernijen.
+
+</p>
+
+<p>
+
+Hartelijke groet,
+
+</p>
+
+<p>
+
+🎅 Sinterklaas
+
+</p>
+
+</div>
+
+</div>
+
+</div>
+
+</section>
+
+<!-- FIREWORKS -->
+
+<div id="fireworksLayer"></div>
+
+<!-- AUDIO -->
+
+<audio
+id="successSound"
+preload="auto">
+</audio>
+
+<audio
+id="failSound"
+preload="auto">
+</audio>
+
+<audio
+id="horseSound"
+preload="auto">
+</audio>
+
+<audio
+id="fireworkSound"
+preload="auto">
+</audio>
+
+<script src="config.js"></script>
+<script src="app.js"></script>
 
 </body>
+
 </html>
